@@ -15,10 +15,10 @@ public class DataContextDapper(IConfiguration config)
         return dbConnection.Query<T>(sqlCmd);
     }
     
-    public T LoadDataSingle<T>(string sqlCmd)
+    public T LoadDataSingle<T>(string sqlCmd,  object? parameters = null)
     {
         IDbConnection dbConnection = new SqlConnection(config.GetConnectionString("DefaultConnection"));
-        return dbConnection.QuerySingle<T>(sqlCmd);
+        return dbConnection.QuerySingleOrDefault<T>(sqlCmd, parameters);
     }
 
     public bool ExecuteQuery(string sql)
