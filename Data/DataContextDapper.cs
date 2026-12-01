@@ -21,10 +21,10 @@ public class DataContextDapper(IConfiguration config)
         return dbConnection.QuerySingleOrDefault<T>(sqlCmd, parameters);
     }
 
-    public bool ExecuteQuery(string sql)
+    public bool ExecuteQuery(string sql, object? parameters = null)
     {
         IDbConnection dbConnection = new SqlConnection(config.GetConnectionString("DefaultConnection"));
-        return dbConnection.Execute(sql) > 0;
+        return dbConnection.Execute(sql, parameters) > 0;
     }
 
     public int ExecuteSqlWithRowCount(string sql)
