@@ -69,4 +69,32 @@ public class UserController : ControllerBase
 
         return StatusCode(500, "Failed to update user.");
     }
+
+    [HttpPost("AddUser")]
+    public IActionResult AddUser(User user)
+    {
+        string sql = @"
+            INSERT INTO TutorialAppSchema.Users
+                ([FirstName], [LastName], [Email], [Gender], [Active])
+            VALUES
+                (@FirstName, @LastName, @Email, @Gender, @Active)";
+
+        if (_dapper.ExecuteQuery(sql, user))
+            return Ok();
+
+        return StatusCode(500, "Failed to add user.");
+    }
+
+    [HttpDelete("DeleteUser/{userId}")]
+    public IActionResult DeleteUser(int userId)
+    {
+        string sql = @"
+            DELETE FROM TutorialAppSchema.Users
+            WHERE [UserId] = @userId";
+
+        if (_dapper.ExecuteQuery(sql, new { userId }))
+            return Ok();
+
+        return StatusCode(500, "Failed to delete user.");
+    }
 }
