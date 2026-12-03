@@ -21,7 +21,7 @@ public class UserController : ControllerBase
     }
 
     [HttpGet("GetUsers")]
-    public IEnumerable<User> GetUsers()
+    public IActionResult GetUsers()
     {
         string sql = @"
             SELECT  [UserId],
@@ -31,7 +31,9 @@ public class UserController : ControllerBase
                     [Gender],
                     [Active] FROM TutorialAppSchema.Users
         ";
-        return _dapper.LoadData<User>(sql);
+        IEnumerable<User> users = _dapper.LoadData<User>(sql);
+        if (!users.Any()) return NoContent();
+        return Ok(users);
     }
 
     [HttpGet("GetSingleUser/{userId}")]
@@ -52,9 +54,30 @@ public class UserController : ControllerBase
         return Ok(user);
     }
 
+    [HttpPost("AddUser")]
+    public IActionResult AddUser(User user)
+    {
+        string sql = @"
+            INSERT INTO TutorialAppSchema.Users
+                ([FirstName], [LastName], [Email], [Gender], [Active])
+            VALUES
+                (@FirstName, @LastName, @Email, @Gender, @Active)";
+
+        if (_dapper.ExecuteQuery(sql, user))
+            return CreatedAtAction(nameof(GetSingleUser), new { userId = user.UserId }, user);
+
+        return StatusCode(500, "Failed to add user.");
+    }
+
     [HttpPut("UpdateUser")]
     public IActionResult UpdateUser(User user)
     {
+        User? existing = _dapper.LoadDataSingle<User?>(
+            "SELECT [UserId] FROM TutorialAppSchema.Users WHERE [UserId] = @UserId",
+            new { user.UserId });
+
+        if (existing == null) return NotFound();
+
         string sql = @"
             UPDATE TutorialAppSchema.Users
             SET     [FirstName] = @FirstName,
@@ -70,24 +93,15 @@ public class UserController : ControllerBase
         return StatusCode(500, "Failed to update user.");
     }
 
-    [HttpPost("AddUser")]
-    public IActionResult AddUser(User user)
-    {
-        string sql = @"
-            INSERT INTO TutorialAppSchema.Users
-                ([FirstName], [LastName], [Email], [Gender], [Active])
-            VALUES
-                (@FirstName, @LastName, @Email, @Gender, @Active)";
-
-        if (_dapper.ExecuteQuery(sql, user))
-            return Ok();
-
-        return StatusCode(500, "Failed to add user.");
-    }
-
     [HttpDelete("DeleteUser/{userId}")]
     public IActionResult DeleteUser(int userId)
     {
+        User? existing = _dapper.LoadDataSingle<User?>(
+            "SELECT [UserId] FROM TutorialAppSchema.Users WHERE [UserId] = @userId",
+            new { userId });
+
+        if (existing == null) return NotFound();
+
         string sql = @"
             DELETE FROM TutorialAppSchema.Users
             WHERE [UserId] = @userId";
