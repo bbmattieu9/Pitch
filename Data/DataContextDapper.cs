@@ -1,5 +1,4 @@
 using System.Data;
-using System.Data.SqlClient;
 using Dapper;
 using Microsoft.Data.SqlClient;
 
@@ -7,29 +6,30 @@ namespace DotnetAPI.Data;
 
 public class DataContextDapper(IConfiguration config)
 {
-    private readonly IConfiguration _configuration = config;
+    private IDbConnection CreateConnection() =>
+        new SqlConnection(config.GetConnectionString("DefaultConnection"));
 
-    public IEnumerable<T> LoadData<T>(string sqlCmd)
+    public IEnumerable<T> LoadData<T>(string sqlCmd, object? parameters = null)
     {
-        IDbConnection dbConnection = new SqlConnection(config.GetConnectionString("DefaultConnection"));
-        return dbConnection.Query<T>(sqlCmd);
+        using IDbConnection db = CreateConnection();
+        return db.Query<T>(sqlCmd, parameters);
     }
-    
-    public T LoadDataSingle<T>(string sqlCmd,  object? parameters = null)
+
+    public T LoadDataSingle<T>(string sqlCmd, object? parameters = null)
     {
-        IDbConnection dbConnection = new SqlConnection(config.GetConnectionString("DefaultConnection"));
-        return dbConnection.QuerySingleOrDefault<T>(sqlCmd, parameters);
+        using IDbConnection db = CreateConnection();
+        return db.QuerySingleOrDefault<T>(sqlCmd, parameters);
     }
 
     public bool ExecuteQuery(string sql, object? parameters = null)
     {
-        IDbConnection dbConnection = new SqlConnection(config.GetConnectionString("DefaultConnection"));
-        return dbConnection.Execute(sql, parameters) > 0;
+        using IDbConnection db = CreateConnection();
+        return db.Execute(sql, parameters) > 0;
     }
 
-    public int ExecuteSqlWithRowCount(string sql)
+    public int ExecuteSqlWithRowCount(string sql, object? parameters = null)
     {
-        IDbConnection dbConnection = new SqlConnection(config.GetConnectionString("DefaultConnection"));
-        return dbConnection.Execute(sql);
+        using IDbConnection db = CreateConnection();
+        return db.Execute(sql, parameters);
     }
 }

@@ -7,11 +7,13 @@ namespace DotnetAPI.Controllers;
 [Route("[controller]")]
 public class UserController : ControllerBase
 {
-    private DataContextDapper _dapper;
+    private readonly DataContextDapper _dapper;
+    private readonly ILogger<UserController> _logger;
 
-    public UserController(IConfiguration configuration)
+    public UserController(IConfiguration configuration, ILogger<UserController> logger)
     {
         _dapper = new DataContextDapper(configuration);
+        _logger = logger;
     }
 
     [HttpGet("TestConnection")]
@@ -72,12 +74,6 @@ public class UserController : ControllerBase
     [HttpPut("UpdateUser")]
     public IActionResult UpdateUser(User user)
     {
-        User? existing = _dapper.LoadDataSingle<User?>(
-            "SELECT [UserId] FROM TutorialAppSchema.Users WHERE [UserId] = @UserId",
-            new { user.UserId });
-
-        if (existing == null) return NotFound();
-
         string sql = @"
             UPDATE TutorialAppSchema.Users
             SET     [FirstName] = @FirstName,
@@ -87,8 +83,10 @@ public class UserController : ControllerBase
                     [Active]    = @Active
             WHERE   [UserId] = @UserId";
 
-        if (_dapper.ExecuteQuery(sql, user))
-            return Ok();
+        int rowsAffected = _dapper.ExecuteSqlWithRowCount(sql, user);
+
+        if (rowsAffected == 0) return NotFound();
+        if (rowsAffected > 0) return Ok();
 
         return StatusCode(500, "Failed to update user.");
     }
