@@ -1,13 +1,8 @@
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-// builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
 
 builder.Services.AddCors((options) =>
 {
@@ -26,10 +21,34 @@ builder.Services.AddCors((options) =>
             .AllowCredentials();
     });
 });
- 
+
 var app = builder.Build();
- 
-// Configure the HTTP request pipeline.
+
+// Global exception handler
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        context.Response.StatusCode = 500;
+        context.Response.ContentType = "application/json";
+
+        var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+        var error = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
+
+        if (error != null)
+        {
+            logger.LogError(error.Error, "Unhandled exception on {Method} {Path}",
+                context.Request.Method, context.Request.Path);
+        }
+
+        await context.Response.WriteAsJsonAsync(new
+        {
+            StatusCode = 500,
+            Message = "An unexpected error occurred. Please try again later."
+        });
+    });
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.UseCors("DevCors");
@@ -42,22 +61,5 @@ else
     app.UseHttpsRedirection();
 }
 
-// var app = builder.Build();
-//
-// // Configure the HTTP request pipeline.
-// if (app.Environment.IsDevelopment())
-// {
-//     // app.MapOpenApi();
-//     app.UseSwagger();
-//     app.UseSwaggerUI();
-//
-// }
-// else
-// {
-//     app.UseHttpsRedirection();
-// }
-
 app.MapControllers();
 app.Run();
-
-
